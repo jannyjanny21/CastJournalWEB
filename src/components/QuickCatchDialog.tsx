@@ -8,7 +8,7 @@ import { speciesApi } from '../api/species';
 import { newId, outbox, syncAll, syncOne, type OutboxCatch, type OutboxEntry } from '../offline/outbox';
 import { useAuth } from '../context/useAuth';
 import { catchDateRange, tripHeading } from '../utils/trip';
-import { MAX_MEDIA_PER_CATCH } from '../utils/media';
+import { FULL_ROOM } from '../utils/media';
 import { MediaPicker } from './MediaPicker';
 import { catchDrafts, catchDraftTarget, toFiles } from '../offline/drafts';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -101,7 +101,7 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
   };
 
   const close = (o: boolean) => {
-    // The draft stays on the device; it comes back next time Quick catch opens for this trip.
+    // The draft stays on the device; it comes back next time Add Catch opens for this trip.
     if (!o) {
       setLoadedFor(null);
       reset();
@@ -198,7 +198,7 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
     <Dialog open={open} onOpenChange={(o) => { if (!saving) close(o); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Fish className="size-5" /> Quick catch</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><Fish className="size-5" /> Fish On!</DialogTitle>
           <DialogDescription>
             Adds to <strong>{targetName(target)}</strong>. Gear, bait and the rest can be added later
             {target.kind === 'queued' ? ', once the trip has uploaded.' : '.'}
@@ -231,7 +231,7 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
               <Input id="qc-length" type="number" inputMode="decimal" step="0.1" min="0" value={length} onChange={(e) => setLength(e.target.value)} />
             </div>
           </div>
-          <MediaPicker files={photos} onChange={setPhotos} maxCount={MAX_MEDIA_PER_CATCH} idPrefix="quick-catch" />
+          <MediaPicker files={photos} onChange={setPhotos} room={FULL_ROOM} idPrefix="quick-catch" />
           <div className="space-y-1">
             <Label htmlFor="qc-notes">Notes</Label>
             <Input id="qc-notes" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />

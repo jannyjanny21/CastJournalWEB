@@ -166,3 +166,24 @@ export function isStillFishing(trip: TripTiming): boolean {
   const today = localToday();
   return trip.tripDate <= today && addDaysToDate(trip.tripDate, MAX_TRIP_DAYS - 1) >= today;
 }
+
+// ---- Trip in progress (FR-48, pre-defense revision) --------------------------------------------
+// Must match TripActivity on the server.
+
+/** Hours without activity before the app asks "Still fishing?". */
+export const STILL_FISHING_PROMPT_HOURS = 12;
+/** Hours without activity after which the server ends the trip at its last activity. */
+export const AUTO_END_IDLE_HOURS = 36;
+
+/** True when a trip in progress has had no activity for 12 hours, so the angler should be asked. */
+export function needsStillFishingPrompt(
+  trip: { endTime: string | null; lastActivityAt?: string | null },
+  now: Date = new Date(),
+): boolean {
+  if (trip.endTime || !trip.lastActivityAt) return false;
+  // The server sends UTC; older responses may lack the "Z".
+  const iso = /[zZ]|[+-]\d\d:\d\d$/.test(trip.lastActivityAt) ? trip.lastActivityAt : `${trip.lastActivityAt}Z`;
+  const last = new Date(iso).getTime();
+  if (Number.isNaN(last)) return false;
+  return now.getTime() - last >= STILL_FISHING_PROMPT_HOURS * 3_600_000;
+}

@@ -9,7 +9,7 @@ import { speciesApi } from '../../api/species';
 import { RequestSpeciesLink } from '../../components/RequestSpeciesDialog';
 import { MediaPicker } from '../../components/MediaPicker';
 import { MediaManager } from '../../components/MediaManager';
-import { MAX_MEDIA_PER_CATCH } from '../../utils/media';
+import { roomAfter } from '../../utils/media';
 import type { CatchMedia } from '../../types/catch';
 import { catchDateRange as rangeOf } from '../../utils/trip';
 import { locationsApi } from '../../api/locations';
@@ -197,7 +197,7 @@ export function CatchForm() {
                       items={[
                         { value: NO_LOCATION, label: 'Same as the trip' },
                         ...locations.map((l) => ({ value: l.id, label: l.name })),
-                        { value: ADD_NEW_LOCATION, label: '+ Add new location' },
+                        { value: ADD_NEW_LOCATION, label: '+ Add Fishing Spot!' },
                       ]}
                       value={field.value || NO_LOCATION}
                       onValueChange={(v) => {
@@ -218,7 +218,7 @@ export function CatchForm() {
                         {locations.map((l) => (
                           <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
                         ))}
-                        <SelectItem value={ADD_NEW_LOCATION}>+ Add new location</SelectItem>
+                        <SelectItem value={ADD_NEW_LOCATION}>+ Add Fishing Spot!</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -330,7 +330,7 @@ export function CatchForm() {
                   idPrefix="catch"
                   files={photos}
                   onChange={setPhotos}
-                  maxCount={MAX_MEDIA_PER_CATCH - existingMedia.length}
+                  room={roomAfter(existingMedia)}
                 />
                 {isEdit && photos.length > 0 && (
                   <p className="m-0 text-xs text-muted-foreground">New ones are added after the existing ones when you save.</p>

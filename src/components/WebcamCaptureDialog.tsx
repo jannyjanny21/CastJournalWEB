@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MAX_VIDEO_SECONDS } from '../utils/media';
 import { Camera, Circle, RotateCcw, Square } from 'lucide-react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,8 @@ type Mode = 'photo' | 'video';
 type Status = 'starting' | 'live' | 'recording' | 'review' | 'error';
 
 /** Recording stops by itself at this length, or just before the size limit. */
-const MAX_SECONDS = 60;
+/** Same limit as the server and the file picker (FR-10). */
+const MAX_SECONDS = MAX_VIDEO_SECONDS;
 const VIDEO_BITS_PER_SECOND = 2_500_000;
 
 /** Best format this browser can record: MP4 where supported (Safari, newer Chrome), otherwise WebM. */

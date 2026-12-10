@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar';
 import { OfflineBanner } from './OfflineBanner';
 import { BottomNav } from './BottomNav';
 import { PullToRefresh } from './PullToRefresh';
+import { StillFishingPrompt } from './StillFishingPrompt';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 const MAIN_ID = 'main-content';
@@ -35,6 +36,7 @@ export function Layout() {
       </div>
       <BottomNav />
       <PullToRefresh />
+      <StillFishingPrompt />
     </div>
   );
 }

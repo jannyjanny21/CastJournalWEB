@@ -15,7 +15,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/catches\/[^/]+\/edit/, 'Edit catch'],
   [/^\/catches\/[^/]+/, 'Catch'],
   [/^\/catches/, 'My Catches'],
-  [/^\/locations/, 'Locations'],
+  [/^\/locations/, 'Fishing Spots'],
   [/^\/analytics/, 'My Stats'],
   [/^\/export/, 'Export'],
   [/^\/profile/, 'My profile'],

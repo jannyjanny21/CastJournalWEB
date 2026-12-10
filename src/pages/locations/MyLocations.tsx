@@ -124,14 +124,14 @@ export function MyLocations() {
   return (
     <div>
       <div className="flex items-start justify-between">
-        <div><h1 className="font-heading text-2xl">My Locations</h1><CastDivider /></div>
-        {!showForm && <Button onClick={startCreate}>+ Add location</Button>}
+        <div><h1 className="font-heading text-2xl">My Fishing Spots</h1><CastDivider /></div>
+        {!showForm && <Button onClick={startCreate}>+ Add Fishing Spot!</Button>}
       </div>
 
       {showForm && (
         <Card className="mb-6">
           <CardContent>
-            <h2 className="mt-0 font-heading text-lg">{editingId ? 'Edit location' : 'New location'}</h2>
+            <h2 className="mt-0 font-heading text-lg">{editingId ? 'Edit fishing spot' : 'Add Fishing Spot!'}</h2>
 
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">

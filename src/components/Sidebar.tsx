@@ -20,7 +20,7 @@ const mainLinks = [
   { to: '/trips', label: 'My Trips', icon: Sailboat },
   { to: '/map', label: 'My Map', icon: MapIcon },
   { to: '/catches', label: 'My Catches', icon: Fish },
-  { to: '/locations', label: 'Locations', icon: MapPin },
+  { to: '/locations', label: 'Fishing Spots', icon: MapPin },
   { to: '/analytics', label: 'Stats', icon: BarChart3 },
   { to: '/export', label: 'Export', icon: Download },
 ];
