@@ -18,6 +18,9 @@ export const FULL_ROOM: MediaRoom = { photos: MAX_PHOTOS_PER_CATCH, videos: MAX_
 
 export const isVideoFile = (file: { type: string }) => file.type.startsWith('video/');
 
+/** A catch needs at least one photo as its record (FR-8, pre-defense revision); a video alone isn't enough. */
+export const hasPhoto = (files: { type: string }[]) => files.some((f) => !isVideoFile(f));
+
 /** Room left on a catch that already has these media (mediaType "Image" or "Video", as the API sends). */
 export function roomAfter(existing: { mediaType: string }[]): MediaRoom {
   const videos = existing.filter((m) => m.mediaType === 'Video').length;

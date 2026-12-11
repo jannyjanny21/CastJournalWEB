@@ -95,6 +95,12 @@ export interface CatchDraft {
   weight: string;
   length: string;
   notes: string;
+  /** Added with the single catch card (pre-defense revision); absent in older drafts. */
+  gearUsed?: string;
+  baitUsed?: string;
+  fishingMethod?: string;
+  /** Day caught (YYYY-MM-DD), for multi-day trips. */
+  day?: string;
   photos: DraftFile[];
   savedAt: number;
 }

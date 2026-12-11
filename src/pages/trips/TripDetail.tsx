@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Heart, Lock, Globe, Plus, RefreshCw, EyeOff, Fish, CloudUpload, Play } from 'lucide-react';
+import { Heart, Lock, Globe, RefreshCw, EyeOff, Fish, CloudUpload, Play } from 'lucide-react';
 import { toast } from 'sonner';
 import { isOfflineError } from '../../api/client';
 import { tripsApi } from '../../api/trips';
@@ -143,7 +143,8 @@ function TripView({ trip, onChange, openPublish }: { trip: Trip; onChange: (t: T
   const heading = tripHeading(trip);
   useEffect(() => { setPageTitle(heading); }, [heading]);
   const stillFishing = isOwner && isStillFishing(trip);
-  const [quickOpen, setQuickOpen] = useState(false);
+  // Opened straight away when arriving from an old "add a catch" link (/trips/:id/catches/new).
+  const [quickOpen, setQuickOpen] = useState(() => new URLSearchParams(location.search).get('addCatch') === '1');
   const hasCatchDraft = useCatchDrafts(user?.id);
   const catchLabel = hasCatchDraft(catchDraftTarget.saved(trip.id)) ? 'Continue catch' : 'Add Catch';
   const viewerItems = tripViewerItems(trip);
@@ -320,13 +321,9 @@ function TripView({ trip, onChange, openPublish }: { trip: Trip; onChange: (t: T
           </div>
 
           {isOwner && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {stillFishing && (
-                <Button onClick={() => setQuickOpen(true)}><Fish className="size-4" /> {catchLabel}</Button>
-              )}
-              <Link to={`/trips/${trip.id}/catches/new`}>
-                <Button variant="outline"><Plus className="size-4" /> {stillFishing ? 'Full catch form' : 'Add a catch'}</Button>
-              </Link>
+            <div className="mt-3">
+              {/* One card for every catch, during or after the trip (pre-defense revision). */}
+              <Button className="w-full sm:w-auto" onClick={() => setQuickOpen(true)}><Fish className="size-4" /> {catchLabel}</Button>
             </div>
           )}
 
@@ -364,7 +361,7 @@ function TripView({ trip, onChange, openPublish }: { trip: Trip; onChange: (t: T
       </Card>
 
       <MediaViewer items={viewerItems} index={viewerIndex} onIndexChange={setViewerIndex} onClose={() => setViewerIndex(null)} />
-      {stillFishing && (
+      {isOwner && (
         <QuickCatchDialog
           target={{ kind: 'saved', trip }}
           open={quickOpen}
