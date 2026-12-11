@@ -160,6 +160,8 @@ export function TripForm() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   // Photos per catch row, keyed by the row's useFieldArray id.
   const [photos, setPhotos] = useState<Record<string, File[]>>({});
+  // Editing: was the trip still in progress (and private) when the form opened?
+  const [finishing, setFinishing] = useState<{ wasOngoing: boolean; isPublic: boolean } | null>(null);
   const categories = useCatchCategories();
   const { user } = useAuth();
   const { online } = useOfflineStatus();
@@ -354,6 +356,7 @@ export function TripForm() {
 
     if (isEdit) {
       tripsApi.getById(id!).then((t) => {
+        setFinishing({ wasOngoing: !t.endTime, isPublic: t.isPublic || !!t.removedFromCommunity });
         if (t.locationDeleted && t.locationId) setRemovedSpot({ id: t.locationId, name: t.locationName ?? 'Removed spot' });
         form.reset({
           title: t.title ?? '',
@@ -409,7 +412,9 @@ export function TripForm() {
     try {
       if (isEdit) {
         await tripsApi.update(id!, tripPayload);
-        navigate(`/trips/${id}`);
+        // Just finished a trip in progress: offer to publish it now, with its preview (FR-45).
+        const justFinished = finishing?.wasOngoing && !!tripPayload.endTime && !finishing.isPublic;
+        navigate(`/trips/${id}`, { state: justFinished ? { openPublish: true } : undefined });
         return;
       }
 
@@ -952,7 +957,8 @@ export function TripForm() {
                 </div>
               )}
 
-              {!isEdit && (
+              {/* A trip in progress can't be published until it ends (pre-defense revision). */}
+              {!isEdit && !watchedStillFishing && (
                 <FormField
                   control={form.control}
                   name="publishAfterSave"
