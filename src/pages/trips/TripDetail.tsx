@@ -153,7 +153,8 @@ function TripView({ trip, onChange, openPublish }: { trip: Trip; onChange: (t: T
   const waiting = isOwner ? pendingCatchesFor(entries, trip.id) : [];
 
   // "Publish after saving" from the trip form opens the preview once (FR-43, FR-45).
-  const [publishOpen, setPublishOpen] = useState(() => openPublish && isOwner && !trip.isPublic);
+  // Opened after saving or finishing a trip; a trip in progress can't be published yet.
+  const [publishOpen, setPublishOpen] = useState(() => openPublish && isOwner && !trip.isPublic && !!trip.endTime);
   useEffect(() => {
     // Clear the one-time flag so a refresh or Back doesn't reopen the dialog.
     if (openPublish) navigate(location.pathname + location.hash, { replace: true, state: null });
@@ -240,7 +241,14 @@ function TripView({ trip, onChange, openPublish }: { trip: Trip; onChange: (t: T
           )}
           {isOwner && !trip.removedFromCommunity && !trip.isPublic && (
             <div className="mt-3">
-              <Button size="sm" onClick={() => setPublishOpen(true)}><Globe className="size-4" /> Publish…</Button>
+              {trip.endTime ? (
+                <Button size="sm" onClick={() => setPublishOpen(true)}><Globe className="size-4" /> Publish…</Button>
+              ) : (
+                // Publishing now would show where the angler is right now (pre-defense revision, FR-45).
+                <p className="mt-0 flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Lock className="size-4 shrink-0" /> You can publish this trip once it's finished.
+                </p>
+              )}
             </div>
           )}
 

@@ -97,9 +97,10 @@ export function TripOwnerMenu({ trip, onChange, onDeleted, onRestored, className
           <DropdownMenuItem onClick={() => navigate(`/trips/${trip.id}/edit`)}>
             <Pencil /> Edit trip
           </DropdownMenuItem>
+          {/* A trip in progress can be published once it ends (pre-defense revision). */}
           {!removed && !trip.isPublic && (
-            <DropdownMenuItem onClick={() => setPublishOpen(true)}>
-              <Globe /> Publish…
+            <DropdownMenuItem onClick={() => setPublishOpen(true)} disabled={!trip.endTime}>
+              <Globe /> {trip.endTime ? 'Publish…' : 'Publish (once the trip ends)'}
             </DropdownMenuItem>
           )}
           {!removed && trip.isPublic && (

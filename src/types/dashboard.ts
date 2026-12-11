@@ -19,8 +19,10 @@ export interface DashboardSummary {
   topSpecies: { speciesName: string; count: number }[];
 }
 
-export type LeaderboardMetric = 'catches' | 'heaviest' | 'longest';
-export type LeaderboardPeriod = 'week' | 'month' | 'year' | 'all';
+/** Most Catches and Most Active Angler (pre-defense revision): no weight or length rankings. */
+export type LeaderboardMetric = 'catches' | 'active';
+/** The leaderboards cover the current month and reset each month. */
+export type LeaderboardPeriod = 'month';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -28,16 +30,16 @@ export interface LeaderboardEntry {
   userName: string | null;
   fullName: string | null;
   avatarUrl: string | null;
+  /** Catches (Most Catches) or days fished (Most Active Angler). */
   value: number;
-  catchId: string | null;
-  tripId: string | null;
-  speciesName: string | null;
+  /** Catches with a photo this month; breaks ties for Most Active Angler. */
+  catchCount: number;
 }
 
 export interface Leaderboard {
   metric: LeaderboardMetric;
   period: LeaderboardPeriod;
-  unit: 'catches' | 'kg' | 'cm';
+  unit: 'catches' | 'days';
   from: string | null;
   to: string;
   totalAnglers: number;

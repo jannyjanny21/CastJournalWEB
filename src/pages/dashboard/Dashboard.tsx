@@ -88,8 +88,8 @@ export function Dashboard() {
             />
           </div>
           <div className="mb-6 grid grid-cols-2 gap-4">
-            <BestTile title="Heaviest catch" best={summary.heaviestCatch} unit="kg" />
-            <BestTile title="Longest catch" best={summary.longestCatch} unit="cm" />
+            <BestTile title="Your heaviest" best={summary.heaviestCatch} unit="kg" />
+            <BestTile title="Your longest" best={summary.longestCatch} unit="cm" />
           </div>
         </>
       )}
