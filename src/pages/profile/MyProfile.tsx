@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Checkbox } from '@/components/ui/checkbox';
+import { toast } from 'sonner';
 
 const profileSchema = z.object({
   fullName: z.string().min(1, 'Full name is required'),
@@ -22,6 +24,7 @@ type ProfileValues = z.infer<typeof profileSchema>;
 
 export function MyProfile() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [savingActivity, setSavingActivity] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -72,6 +75,18 @@ export function MyProfile() {
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const setSpotActivity = async (on: boolean) => {
+    setSavingActivity(true);
+    try {
+      setProfile(await profileApi.update({ showInSpotActivity: on }));
+      toast.success(on ? "You're counted in anglers fishing nearby." : "You're no longer counted in anglers fishing nearby.");
+    } catch {
+      toast.error("Couldn't save the setting. Try again.");
+    } finally {
+      setSavingActivity(false);
     }
   };
 
@@ -176,6 +191,31 @@ export function MyProfile() {
               </form>
             </Form>
           )}
+        </CardContent>
+      </Card>
+
+      {/* FR-50 (pre-defense revision): anonymous "anglers fishing nearby" on spots. */}
+      <Card className="mt-4">
+        <CardContent className="space-y-2">
+          <h2 className="font-heading text-lg">Privacy</h2>
+          <div className="flex flex-row items-start gap-3">
+            <Checkbox
+              id="spot-activity"
+              className="mt-0.5 shrink-0"
+              checked={profile.showInSpotActivity ?? true}
+              disabled={savingActivity}
+              onCheckedChange={(checked) => void setSpotActivity(checked === true)}
+            />
+            <div className="min-w-0 text-sm">
+              <label htmlFor="spot-activity" className="block cursor-pointer font-semibold normal-case tracking-normal">
+                Count me in "anglers fishing nearby"
+              </label>
+              <p className="mt-0 text-muted-foreground">
+                While you have a trip in progress, spots within about 300 m show that a few anglers are fishing there.
+                Your name and your spot are never shown.
+              </p>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

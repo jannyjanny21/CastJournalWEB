@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SpotActivityBadge } from '../../components/SpotActivityBadge';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -256,6 +257,7 @@ export function MyLocations() {
                   <span className="text-xs text-destructive">No map position yet — edit to place it on the map.</span>
                 )}
                 {l.description && <div className="text-sm text-muted-foreground">{l.description}</div>}
+                <SpotActivityBadge level={l.spotActivity} className="mt-1" />
               </div>
                <div className="flex items-center gap-3 shrink-0">
                <span className="text-sm text-muted-foreground whitespace-nowrap">{l.isPublic ? 'Public' : 'Private'}</span>

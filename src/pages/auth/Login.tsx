@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,6 +12,8 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { ResendVerification } from '@/components/auth/ResendVerification';
+import { isEmailNotVerified } from '../../types/auth';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Email is required').email('Enter a valid email'),
@@ -24,6 +26,8 @@ export function Login() {
   const { login, sessionExpiredMessage, clearSessionExpiredMessage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  // Set when the password was right but the email was never confirmed.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -38,10 +42,16 @@ export function Login() {
   const from = (location.state as { from?: Location })?.from?.pathname ?? '/feed';
 
   const onSubmit = async (values: LoginValues) => {
+    setUnverifiedEmail(null);
     try {
       await login(values.email, values.password);
       navigate(from, { replace: true });
     } catch (err) {
+      if (isEmailNotVerified(err)) {
+        setUnverifiedEmail(err.details.email || values.email);
+        form.setError('root', { message: err.message });
+        return;
+      }
       const message =
         err && typeof err === 'object' && 'message' in err
           ? String((err as { message: unknown }).message)
@@ -111,6 +121,7 @@ export function Login() {
                   {form.formState.errors.root.message}
                 </p>
               )}
+              {unverifiedEmail && <ResendVerification email={unverifiedEmail} />}
 
               <Button type="submit" disabled={form.formState.isSubmitting} className="w-full">
                 {form.formState.isSubmitting ? 'Logging in…' : 'Log in'}

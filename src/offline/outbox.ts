@@ -28,6 +28,9 @@ export interface OutboxMedia {
   type: string;
   uploaded: boolean;
   error?: string;
+  /** When the photo was taken (R-12); kept here because the picker's note doesn't survive a reload. */
+  takenAt?: string;
+  takenWith?: 'camera';
 }
 
 export interface OutboxCatch {
@@ -290,7 +293,7 @@ async function upload(entry: OutboxEntry): Promise<SyncResult> {
       for (const m of c.media) {
         if (m.uploaded || !m.file) continue;
         try {
-          await catchesApi.uploadMedia(c.serverId!, m.file, m.clientId, m.name);
+          await catchesApi.uploadMedia(c.serverId!, m.file, m.clientId, m.name, { takenAt: m.takenAt, takenWith: m.takenWith });
           m.uploaded = true;
           m.file = null;
           m.error = undefined;

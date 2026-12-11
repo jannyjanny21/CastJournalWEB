@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { photoTakenOf } from '../utils/photoTime';
 
 /** A saved trip, or one logged offline that's still waiting on this device. */
 export type QuickCatchTarget =
@@ -146,7 +147,7 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
         gearUsed: gearUsed || null, baitUsed: baitUsed || null, fishingMethod: fishingMethod || null,
         notes: notes.trim() || null,
       },
-      media: photos.map((file) => ({ clientId: newId(), file, name: file.name, type: file.type, uploaded: false })),
+      media: photos.map((file) => ({ clientId: newId(), file, name: file.name, type: file.type, uploaded: false, ...photoTakenOf(file) })),
     };
     const name = species.find((s) => s.id === speciesId)?.commonName ?? 'Catch';
 

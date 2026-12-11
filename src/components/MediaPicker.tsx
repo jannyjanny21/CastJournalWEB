@@ -6,6 +6,7 @@ import {
   canUseWebcam, fitToRoom, isVideoFile, mediaFileProblem, mediaTypeProblem,
 } from '../utils/media';
 import { compressPhoto, prepareVideo } from '../utils/compress';
+import { readPhotoTakenAt, rememberPhotoTaken } from '../utils/photoTime';
 import { WebcamCaptureDialog } from './WebcamCaptureDialog';
 import { noRoomFor } from '../utils/storage';
 
@@ -44,7 +45,8 @@ export function MediaPicker({
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
-  const add = async (picked: File[]) => {
+  /** fromCamera: just taken with the camera (in-app webcam, or the phone's camera app). */
+  const add = async (picked: File[], fromCamera = false) => {
     const errors: string[] = [];
     const valid: File[] = [];
     for (const f of picked) {
@@ -68,7 +70,10 @@ export function MediaPicker({
           else ready.push(result.file);
         } else {
           setBusy(accepted.length > 1 ? 'Preparing photos…' : 'Preparing photo…');
+          // Read when it was taken before compressing, which drops the date saved in it (R-12).
+          const takenAt = await readPhotoTakenAt(f);
           const photo = await compressPhoto(f);
+          rememberPhotoTaken(photo, takenAt ? { takenAt } : fromCamera ? { takenWith: 'camera' } : {});
           const problem = mediaFileProblem(photo);
           if (problem) errors.push(problem);
           else ready.push(photo);
@@ -109,7 +114,7 @@ export function MediaPicker({
     else (kind === 'photo' ? photoRef : videoRef).current?.click();
   };
 
-  const hiddenInput = (ref: React.RefObject<HTMLInputElement | null>, accept: string, capture?: 'environment') => (
+  const hiddenInput = (ref: React.RefObject<HTMLInputElement | null>, accept: string, capture?: 'environment', fromCamera = false) => (
     <input
       ref={ref}
       type="file"
@@ -118,7 +123,7 @@ export function MediaPicker({
       capture={capture}
       className="hidden"
       onChange={(e) => {
-        void add(Array.from(e.target.files ?? []));
+        void add(Array.from(e.target.files ?? []), fromCamera);
         e.target.value = ''; // allow picking the same file again
       }}
     />
@@ -138,7 +143,7 @@ export function MediaPicker({
           <Video className="size-4" /> Record video
         </Button>
         {hiddenInput(galleryRef, 'image/*,video/*')}
-        {hiddenInput(photoRef, 'image/*', 'environment')}
+        {hiddenInput(photoRef, 'image/*', 'environment', hasNativeCameraCapture())}
         {hiddenInput(videoRef, 'video/*', 'environment')}
       </div>
       <p className="m-0 text-xs text-muted-foreground">
@@ -155,7 +160,7 @@ export function MediaPicker({
         <WebcamCaptureDialog
           mode={webcam}
           maxVideoBytes={MAX_VIDEO_MB * 1024 * 1024}
-          onCaptured={(file) => void add([file])}
+          onCaptured={(file) => void add([file], true)}
           onClose={() => setWebcam(null)}
         />
       )}

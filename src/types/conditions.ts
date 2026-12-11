@@ -61,6 +61,8 @@ export interface NearbyLocation {
   isPublic: boolean;
   isOwn: boolean;
   distanceKm: number;
+  /** Other anglers fishing within about 300 m right now (FR-50). */
+  spotActivity?: import('./location').SpotActivityLevel;
 }
 
 export interface TripMapLocation {

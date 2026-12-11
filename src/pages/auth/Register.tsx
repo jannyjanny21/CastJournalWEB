@@ -12,6 +12,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useForm, useWatch } from 'react-hook-form';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { ResendVerification } from '@/components/auth/ResendVerification';
+import { useState } from 'react';
+import type { RegisterResult } from '../../types/auth';
 
 
 const registerSchema = z.object({
@@ -30,6 +33,7 @@ type RegisterValues = z.infer<typeof registerSchema>;
 export function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [created, setCreated] = useState<RegisterResult | null>(null);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -40,8 +44,7 @@ export function Register() {
 
   const onSubmit = async (values: RegisterValues) => {
     try {
-      await register(values);
-      navigate('/dashboard');
+      setCreated(await register(values));
     } catch (err) {
       const message =
         err && typeof err === 'object' && 'message' in err
@@ -50,6 +53,42 @@ export function Register() {
       form.setError('root', { message });
     }
   };
+
+  // Account made: the angler confirms their email before they can log in.
+  if (created) {
+    return (
+      <AuthLayout>
+        <Card
+          className="border-white/40 backdrop-blur-xl"
+          style={{ backgroundColor: 'color-mix(in oklab, var(--color-surface) 70%, transparent)' }}
+        >
+          <CardHeader>
+            <CardTitle>Check your email</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <CastDivider />
+            <p className="mt-0 text-sm">
+              {created.verificationEmailSent ? (
+                <>We sent a confirmation link to <strong className="[overflow-wrap:anywhere]">{created.email}</strong>. Open it to finish creating your account. It works for 24 hours.</>
+              ) : (
+                created.message
+              )}
+            </p>
+            <p className="mt-0 text-sm text-muted-foreground">
+              Can't find it? Check your spam or promotions folder, or send a new one.
+            </p>
+            <ResendVerification email={created.email} startWaiting={created.verificationEmailSent} />
+            <p className="mt-0 text-sm text-muted-foreground">
+              Already confirmed?{' '}
+              <Link to="/login" className="text-foreground underline underline-offset-4">
+                Log in
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout>

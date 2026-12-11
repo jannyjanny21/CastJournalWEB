@@ -1,5 +1,6 @@
 import { api, uploadFile } from './client';
 import type { Catch, CreateCatchPayload, CatchFilter, PagedResult, CatchMedia } from '../types/catch';
+import { photoTakenOf, type PhotoTaken } from '../utils/photoTime';
 
 function toQueryString(filter: object): string {
   const params = new URLSearchParams();
@@ -26,11 +27,15 @@ export const catchesApi = {
   restore: (id: string) => api.post<Catch>(`/catches/${id}/restore`),
 
   /** clientId: made on the device, so a retried upload doesn't add the file twice (F-13). */
-  uploadMedia: (catchId: string, file: Blob, clientId?: string, fileName?: string) => {
+  /** taken: when the photo was taken (R-12); by default what the media picker read from it. */
+  uploadMedia: (catchId: string, file: Blob, clientId?: string, fileName?: string, taken?: PhotoTaken) => {
     const formData = new FormData();
     formData.append('catchId', catchId);
     formData.append('file', file, fileName ?? (file instanceof File ? file.name : 'upload'));
     if (clientId) formData.append('clientId', clientId);
+    const when = taken ?? photoTakenOf(file);
+    if (when?.takenAt) formData.append('takenAt', when.takenAt);
+    if (when?.takenWith) formData.append('takenWith', when.takenWith);
     return uploadFile<CatchMedia>('/media/upload', formData);
   },
 
