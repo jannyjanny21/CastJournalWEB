@@ -4,6 +4,8 @@ export interface CatchMedia {
   fileName: string | null;
   mediaType: string;
   orderIndex: number;
+  /** When the photo was taken, local "YYYY-MM-DDTHH:mm:ss"; null when unknown (R-12). */
+  takenAt?: string | null;
 }
 
 export interface Catch {

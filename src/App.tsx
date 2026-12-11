@@ -31,6 +31,7 @@ import { FeedLayout } from './components/FeedLayout';
 import { LandingPage } from './pages/landing/LandingPage';
 import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { ResetPassword } from './pages/auth/ResetPassword';
+import { VerifyEmail } from './pages/auth/VerifyEmail';
 import { PrivacyPolicy } from './pages/PrivacyPolicy';
 import { Dashboard } from './pages/dashboard/Dashboard';
 import { NotFound } from './pages/NotFound';
@@ -54,6 +55,7 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       {/* Public: people read it before signing up (F-19), and Google sign-in needs a public policy URL. */}
       <Route path="/privacy" element={<PrivacyPolicy />} />
 

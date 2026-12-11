@@ -32,3 +32,25 @@ export interface AuthResponse {
   fullName: string | null;
   expiration: string;
 }
+
+/** Registering with an email and password: no session yet, the angler confirms their email first. */
+export interface RegisterResult {
+  message: string;
+  email: string;
+  requiresEmailVerification: boolean;
+  verificationEmailSent: boolean;
+}
+
+/** Opening the confirmation link. The first time, `session` signs the angler in. */
+export interface VerifyEmailResult {
+  message: string;
+  alreadyVerified: boolean;
+  session: AuthResponse | null;
+}
+
+/** The body of the 403 the API sends when the password is right but the email isn't confirmed yet. */
+export function isEmailNotVerified(err: unknown): err is { status: 403; message: string; details: { code: string; email: string } } {
+  if (!err || typeof err !== 'object' || !('status' in err) || (err as { status: unknown }).status !== 403) return false;
+  const details = (err as { details?: unknown }).details;
+  return !!details && typeof details === 'object' && (details as { code?: unknown }).code === 'email_not_verified';
+}

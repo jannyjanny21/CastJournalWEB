@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { idb, STORES } from './db';
+import { photoTakenOf, rememberPhotoTaken, type PhotoTaken } from '../utils/photoTime';
 
 /**
  * An unfinished "Log a trip" form, kept on this device (F-27): if the app closes, the phone
@@ -11,6 +12,8 @@ export interface DraftFile {
   name: string;
   type: string;
   blob: Blob;
+  /** When the photo was taken (R-12), so a restored draft keeps its badge. */
+  taken?: PhotoTaken;
 }
 
 export interface TripDraft<V = unknown> {
@@ -45,7 +48,7 @@ export const drafts = {
     if (finished.has(userId)) return false;
     const draft: TripDraft<V> = {
       values,
-      photos: photos.map((row) => row.map((f) => ({ name: f.name, type: f.type, blob: f }))),
+      photos: photos.map((row) => row.map((f) => ({ name: f.name, type: f.type, blob: f, taken: photoTakenOf(f) }))),
       savedAt: Date.now(),
     };
     try {
@@ -83,7 +86,13 @@ export const drafts = {
 
 /** Saved blobs back into Files for the photo pickers. */
 export function toFiles(rows: DraftFile[][]): File[][] {
-  return rows.map((row) => row.map((f) => new File([f.blob], f.name, { type: f.type })));
+  return rows.map((row) =>
+    row.map((f) => {
+      const file = new File([f.blob], f.name, { type: f.type });
+      if (f.taken) rememberPhotoTaken(file, f.taken);
+      return file;
+    }),
+  );
 }
 
 // ---- Quick catch drafts ------------------------------------------------------------------------
@@ -159,7 +168,7 @@ export const catchDrafts = {
     try {
       await idb.put(STORES.drafts, key, {
         ...draft,
-        photos: photos.map((f) => ({ name: f.name, type: f.type, blob: f })),
+        photos: photos.map((f) => ({ name: f.name, type: f.type, blob: f, taken: photoTakenOf(f) })),
         savedAt: Date.now(),
       } satisfies CatchDraft);
       await refreshCatchKeys();

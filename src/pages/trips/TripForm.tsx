@@ -38,6 +38,7 @@ import { toast } from 'sonner';
 import { to12h } from '../../utils/time';
 import { drafts, toFiles, type TripDraft } from '../../offline/drafts';
 import { useConfirm } from '../../hooks/useConfirm';
+import { photoTakenOf } from '../../utils/photoTime';
 
 const ADD_NEW_LOCATION = '__add_new__';
 /** The spot made on the device while offline (values.newLocation); uploaded with the trip. */
@@ -437,6 +438,7 @@ export function TripForm() {
             name: file.name,
             type: file.type,
             uploaded: false,
+            ...photoTakenOf(file),
           })),
         })),
       };

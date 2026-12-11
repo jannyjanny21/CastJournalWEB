@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SpotActivityBadge } from '../../components/SpotActivityBadge';
 import { Link } from 'react-router-dom';
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import { LatLngBounds, type Map as LeafletMap } from 'leaflet';
@@ -63,6 +64,8 @@ export function MyMap() {
   const tripLocationIds = new Set(trips.map((t) => t.locationId));
   const emptySpots = myLocations.filter((l) => !tripLocationIds.has(l.id) && hasPosition(l.latitude, l.longitude));
   const fitPoints = trips.length > 0 ? trips : emptySpots;
+  // Spot activity for trip pins comes from your saved-spot list (the trip map data has none).
+  const activityById = new Map(myLocations.map((l) => [l.id, l.spotActivity]));
 
   const findNearest = async (lat: number, lng: number) => {
     setNearestMessage(null);
@@ -134,6 +137,9 @@ export function MyMap() {
                 <Marker key={loc.locationId} position={[loc.latitude, loc.longitude]}>
                   <Popup>
                     <strong>{loc.name}</strong>
+                    {activityById.has(loc.locationId) && (
+                      <SpotActivityBadge level={activityById.get(loc.locationId)} className="mt-0.5 flex" />
+                    )}
                     <ul className="m-0 mt-1 list-none p-0">
                       {loc.trips.slice(0, 6).map((t) => (
                         <li key={t.id}>
@@ -158,6 +164,7 @@ export function MyMap() {
                   <Tooltip direction="top" offset={[0, -36]}>{l.name}</Tooltip>
                   <Popup>
                     <strong>{l.name}</strong>
+                    <SpotActivityBadge level={l.spotActivity} className="mt-0.5 flex" />
                     <p className="m-0 mt-1 text-xs">No trips logged here yet.</p>
                     <div className="mt-1 flex flex-col items-start gap-0.5">
                       <button
@@ -233,6 +240,7 @@ export function MyMap() {
                         {n.distanceKm < 1 ? `${Math.round(n.distanceKm * 1000)} m` : `${n.distanceKm.toFixed(1)} km`}
                         {n.isOwn ? ' · yours' : ' · public'}
                       </span>
+                      <SpotActivityBadge level={n.spotActivity} className="block" />
                     </li>
                   ))}
                 </ol>

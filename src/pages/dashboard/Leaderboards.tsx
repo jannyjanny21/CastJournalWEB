@@ -9,8 +9,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 const METRICS: { value: LeaderboardMetric; label: string; about: string }[] = [
-  { value: 'catches', label: 'Most Catches', about: 'Catches with a photo this month.' },
-  { value: 'active', label: 'Most Active Angler', about: 'Days fished this month with at least one catch with a photo; more catches breaks a tie.' },
+  { value: 'catches', label: 'Most Catches', about: 'Catches this month with a photo taken during the trip.' },
+  { value: 'active', label: 'Most Active Angler', about: 'Days fished this month with at least one catch with a photo taken during the trip; more catches breaks a tie.' },
 ];
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -25,7 +25,7 @@ function monthName(to: string | undefined): string {
 
 /**
  * Leaderboards (F-14, FR-49, pre-defense revision): Most Catches and Most Active Angler for the
- * current month, counting only catches with a photo on published trips. Weight and length are
+ * current month, counting only catches with a photo taken during the trip, on published trips. Weight and length are
  * never ranked, since anglers enter them and they can't be checked.
  */
 export function Leaderboards() {
@@ -107,7 +107,7 @@ export function Leaderboards() {
         {current?.error && <p className="m-0 text-sm text-destructive">Couldn't load the leaderboard.</p>}
         {board && board.entries.length === 0 && (
           <p className="m-0 text-sm text-muted-foreground">
-            No catches with a photo on published trips this month yet. Publish a finished trip to get on the board.
+            No catches with a photo taken during the trip on published trips this month yet. Publish a finished trip to get on the board.
           </p>
         )}
 
@@ -122,7 +122,7 @@ export function Leaderboards() {
             <p className="m-0 text-xs text-muted-foreground">
               {board.me
                 ? `You're #${board.me.rank} of ${board.totalAnglers} ${board.totalAnglers === 1 ? 'angler' : 'anglers'}.`
-                : 'Only catches with a photo on published trips count. Publish a finished trip to appear here.'}
+                : 'Only catches marked "Photo taken during this trip" on published trips count. Publish a finished trip to appear here.'}
             </p>
           </>
         )}

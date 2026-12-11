@@ -8,7 +8,7 @@ import {
   setTokenRefreshedHandler,
   setUnauthorizedHandler,
 } from '../api/client';
-import type { AuthResponse, CurrentUser, DecodedToken } from '../types/auth';
+import type { AuthResponse, CurrentUser, DecodedToken, RegisterResult, VerifyEmailResult } from '../types/auth';
 import { AuthContext } from './auth-context';
 import { clearSavedResponses, pruneSavedResponses, setReadCacheUser } from '../offline/readCache';
 import { drafts } from '../offline/drafts';
@@ -107,8 +107,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string;
     acceptPrivacyPolicy: boolean;
   }) => {
-    const res = await api.post<AuthResponse>('/auth/register', payload);
-    applyAuthResponse(res);
+    // No session yet: the angler has to open the link sent to their inbox first.
+    return api.post<RegisterResult>('/auth/register', payload);
+  };
+
+  const verifyEmail = async (email: string, token: string) => {
+    const res = await api.post<VerifyEmailResult>('/auth/verify-email', { email, token });
+    if (res.session) applyAuthResponse(res.session);
+    return res;
+  };
+
+  const resendVerification = async (email: string) => {
+    await api.post('/auth/resend-verification', { email });
   };
 
  const logout = async () => {
@@ -142,6 +152,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         login,
         register,
+        verifyEmail,
+        resendVerification,
         googleLogin,
         logout,
         sessionExpiredMessage,

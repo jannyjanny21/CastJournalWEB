@@ -11,6 +11,8 @@ import { useAuth } from '../../context/useAuth';
 import { useTripLike } from '../../hooks/useTripLike';
 import { CastDivider } from '../../components/CastDivider';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
+import { PhotoTakenBadge } from '../../components/PhotoTakenBadge';
+import type { TripTiming } from '../../utils/trip';
 import { formatTripDates, isStillFishing, timeRange, tripHeading, AUTO_END_IDLE_HOURS } from '../../utils/trip';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,8 +33,10 @@ import { tripViewerItems } from '../../utils/viewer';
 import { pendingCatchesFor, useOutbox } from '../../offline/outbox';
 import { catchDraftTarget, useCatchDrafts } from '../../offline/drafts';
 
-function CatchBlock({ item, isOwner, tripLocationId, onDeleted, onOpenMedia }: {
+function CatchBlock({ item, trip, isOwner, tripLocationId, onDeleted, onOpenMedia }: {
   item: Catch;
+  /** For the "Photo taken during this trip" badge. */
+  trip: TripTiming;
   isOwner: boolean;
   tripLocationId: string | null;
   onDeleted: (id: string) => void;
@@ -95,6 +99,7 @@ function CatchBlock({ item, isOwner, tripLocationId, onDeleted, onOpenMedia }: {
           </div>
         )}
       </div>
+      <PhotoTakenBadge media={item.media} trip={trip} className="mt-1 flex" />
 
       {item.locationId && item.locationId !== tripLocationId && item.locationName && (
         <p className="m-0 text-sm text-muted-foreground">📍 {item.locationName}</p>
@@ -320,6 +325,7 @@ function TripView({ trip, onChange, openPublish }: { trip: Trip; onChange: (t: T
               <CatchBlock
                 key={c.id}
                 item={c}
+                trip={trip}
                 isOwner={isOwner}
                 tripLocationId={trip.locationId}
                 onDeleted={handleCatchDeleted}
