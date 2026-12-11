@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LayoutGrid, Plus, Sailboat, Map as MapIcon, Fish, NotebookPen, CloudUpload } from 'lucide-react';
+import { LayoutDashboard, LayoutGrid, Plus, Sailboat, Map as MapIcon, Fish, History, CloudUpload } from 'lucide-react';
 import type { Trip } from '../types/trip';
 import { tripsApi } from '../api/trips';
 import { isStillFishing, tripHeading, formatTripDates } from '../utils/trip';
@@ -91,7 +91,7 @@ export function BottomNav() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>What are you logging?</DialogTitle>
-            <DialogDescription>Both work offline; they upload when you're back online.</DialogDescription>
+            <DialogDescription>Everything works offline and uploads when you're back online.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
             {active?.map((t) => (
@@ -125,15 +125,30 @@ export function BottomNav() {
               </button>
             ))}
             {active === null && <p className="m-0 text-xs text-muted-foreground">Checking for a trip in progress…</p>}
+            {/* Like Dine in / Take out (pre-defense revision): pick the kind of trip first. Only one
+                trip can be in progress, so "fishing now" is offered only when none is. */}
+            {active !== null && active.length === 0 && queued.length === 0 && (
+              <button
+                type="button"
+                onClick={() => go('/trips/new?type=now')}
+                className="flex min-h-16 items-center gap-3 rounded-lg border-2 border-[color:var(--color-brass)]/60 p-3 text-left hover:bg-muted"
+              >
+                <Fish className="size-6 shrink-0 text-[color:var(--color-brass)]" />
+                <span>
+                  <strong className="block text-sm">I'm fishing now</strong>
+                  <span className="text-xs text-muted-foreground">Starts now; add catches as they bite</span>
+                </span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => go('/trips/new')}
-              className="flex items-center gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted"
+              onClick={() => go('/trips/new?type=past')}
+              className="flex min-h-16 items-center gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted"
             >
-              <NotebookPen className="size-5 shrink-0 text-muted-foreground" />
+              <History className="size-6 shrink-0 text-muted-foreground" />
               <span>
-                <strong className="block text-sm">Log a new trip</strong>
-                <span className="text-xs text-muted-foreground">Date, spot, conditions and catches</span>
+                <strong className="block text-sm">Log a past trip</strong>
+                <span className="text-xs text-muted-foreground">A trip that already ended</span>
               </span>
             </button>
           </div>

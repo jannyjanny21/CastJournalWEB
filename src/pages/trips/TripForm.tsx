@@ -3,20 +3,21 @@ import { formatDistanceToNow } from 'date-fns';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Plus, Trash2, FileClock } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Plus, Trash2, FileClock, Fish, History } from 'lucide-react';
 import { tripsApi } from '../../api/trips';
 import { speciesApi } from '../../api/species';
 import { RequestSpeciesLink } from '../../components/RequestSpeciesDialog';
 import { MediaPicker } from '../../components/MediaPicker';
-import { FULL_ROOM } from '../../utils/media';
+import { TripTypeChooser, type TripType } from '../../components/TripTypeChooser';
+import { FULL_ROOM, hasPhoto } from '../../utils/media';
 import { locationsApi } from '../../api/locations';
 import type { Species } from '../../types/species';
 import type { Location } from '../../types/location';
 import type { CreateCatchPayload } from '../../types/catch';
 import type { Trip, UpdateTripPayload } from '../../types/trip';
 import {
-  MAX_TRIP_DAYS, addDaysToDate, conditionMoments, fromTimeInput, lastTripDay, nowTimeInput, toTimeInput, tripDays, tripHeading,
+  AUTO_END_IDLE_HOURS, MAX_TRIP_DAYS, addDaysToDate, conditionMoments, fromTimeInput, lastTripDay, nowTimeInput, toTimeInput, tripDays, tripHeading,
 } from '../../utils/trip';
 import { CastDivider } from '../../components/CastDivider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -246,6 +247,7 @@ export function TripForm() {
   const continueDraft = () => {
     if (!draftOffer) return;
     form.reset(draftOffer.values);
+    setTripType(draftOffer.values.stillFishing ? 'now' : 'past');
     setRestoredPhotos(toFiles(draftOffer.photos));
     setDraftOffer(null);
     setDraftMode('active');
@@ -285,6 +287,45 @@ export function TripForm() {
       .catch(() => { if (!cancelled) setOngoing(null); }); // offline: the server checks on upload
     return () => { cancelled = true; };
   }, [watchedStillFishing, id]);
+
+  // ---- Trip type first (FR-6, pre-defense revision): fishing now, or a trip that already ended.
+  const [searchParams] = useSearchParams();
+  const typeParam = searchParams.get('type');
+  const [tripType, setTripType] = useState<TripType | null>(null);
+  const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
+  const showChooser = !isEdit && tripType === null;
+
+  const chooseType = (type: TripType) => {
+    if (type === 'now') {
+      form.setValue('tripDate', todayLocal());
+      if (!form.getValues('startTime')) form.setValue('startTime', nowTimeInput());
+      form.setValue('stillFishing', true);
+      form.setValue('endTime', '');
+      form.setValue('endDate', '');
+      form.setValue('multiDay', false);
+      // Catches are added on the trip with Add Catch as they bite; drop the empty starter row.
+      const rows = form.getValues('catches');
+      if (rows.every((c) => !c.speciesId && !c.weight && !c.length && !c.notes.trim())) form.setValue('catches', []);
+    } else {
+      form.setValue('stillFishing', false);
+    }
+    form.clearErrors();
+    setTripType(type);
+  };
+
+  // Arriving with ?type=now or ?type=past (from the + button) skips the choice.
+  useEffect(() => {
+    if (!isEdit && (typeParam === 'now' || typeParam === 'past')) chooseType(typeParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEdit, typeParam]);
+
+  // Is a trip already in progress? Then "fishing now" leads to it instead (FR-48).
+  useEffect(() => {
+    if (isEdit) return;
+    let cancelled = false;
+    tripsApi.getActive().then((t) => { if (!cancelled) setActiveTrip(t); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [isEdit]);
 
   const today = todayLocal();
   const isToday = watchedDate === today;
@@ -351,6 +392,14 @@ export function TripForm() {
     if (values.locationId === PENDING_LOCATION && !pendingSpot) {
       form.setError('locationId', { message: 'Location is required' });
       return;
+    }
+    // Every catch needs a photo as its record (FR-8, pre-defense revision).
+    if (!isEdit) {
+      const missing = values.catches.findIndex((_, i) => !hasPhoto(photos[fields[i]?.id] ?? []));
+      if (missing >= 0) {
+        form.setError('root', { message: `Catch ${missing + 1} needs a photo. Take or choose at least one photo of the fish.` });
+        return;
+      }
     }
     if (tripPayload.stillFishing && ongoing) {
       form.setError('root', { message: `You already have a trip in progress (${tripHeading(ongoing)}). Continue it, or end it before starting a new one.` });
@@ -454,8 +503,21 @@ export function TripForm() {
             </div>
           )}
 
+          {showChooser && (
+            <TripTypeChooser activeTrip={activeTrip} onChoose={chooseType} />
+          )}
+
+          {!showChooser && (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              {tripType && (
+                <div className="flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm">
+                  <span className="flex items-center gap-2 font-medium">
+                    {tripType === 'now' ? <><Fish className="size-4" /> I'm fishing now</> : <><History className="size-4" /> Past trip</>}
+                  </span>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setTripType(null)}>Change</Button>
+                </div>
+              )}
               <FormField
                 control={form.control}
                 name="title"
@@ -468,7 +530,7 @@ export function TripForm() {
                 )}
               />
 
-              <div className={watchedMultiDay && !watchedStillFishing ? 'grid grid-cols-2 gap-4 sm:grid-cols-4' : 'grid grid-cols-3 gap-4'}>
+              <div className={tripType === 'now' ? 'grid grid-cols-2 gap-4' : watchedMultiDay && !watchedStillFishing ? 'grid grid-cols-2 gap-4 sm:grid-cols-4' : 'grid grid-cols-2 gap-4 sm:grid-cols-3'}>
                 <FormField
                   control={form.control}
                   name="tripDate"
@@ -511,6 +573,7 @@ export function TripForm() {
                     )}
                   />
                 )}
+                {tripType !== 'now' && (
                 <FormField
                   control={form.control}
                   name="endTime"
@@ -522,10 +585,11 @@ export function TripForm() {
                     </FormItem>
                   )}
                 />
+                )}
               </div>
 
               <div className="-mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                {isToday && (
+                {isToday && tripType === null && (
                   <Button
                     type="button"
                     variant="outline"
@@ -535,6 +599,7 @@ export function TripForm() {
                     Start now
                   </Button>
                 )}
+                {tripType !== 'now' && (
                 <FormField
                   control={form.control}
                   name="multiDay"
@@ -554,7 +619,8 @@ export function TripForm() {
                     </FormItem>
                   )}
                 />
-                {canStillFish && (
+                )}
+                {canStillFish && tripType === null && (
                   <FormField
                     control={form.control}
                     name="stillFishing"
@@ -585,7 +651,9 @@ export function TripForm() {
                   </p>
                 )}
                 <span className="text-xs text-muted-foreground">
-                  {watchedMultiDay
+                  {tripType === 'now'
+                    ? `Add the end time when you finish. If you forget, the trip ends by itself ${AUTO_END_IDLE_HOURS} hours after your last activity.`
+                    : watchedMultiDay
                     ? watchedStillFishing
                       ? 'Add the end date and time when you\'re back.'
                       : `Up to ${MAX_TRIP_DAYS} days. Weather, moon and tides are saved for each day.`
@@ -598,7 +666,7 @@ export function TripForm() {
                 name="locationId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Location *</FormLabel>
+                    <FormLabel>Fishing spot *</FormLabel>
                     <Select
                       items={[
                         ...locations.map((l) => ({ value: l.id, label: l.name })),
@@ -617,7 +685,7 @@ export function TripForm() {
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Choose a location" />
+                          <SelectValue placeholder="Choose a fishing spot" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -719,7 +787,13 @@ export function TripForm() {
                 )}
               />
 
-              {!isEdit && (
+              {!isEdit && tripType === 'now' && fields.length === 0 && (
+                <p className="mt-0 rounded-md bg-muted px-3 py-2 text-sm">
+                  🎣 Save the trip, then tap <strong>Add Catch</strong> on it each time a fish bites — even with no signal.
+                </p>
+              )}
+
+              {!isEdit && (tripType !== 'now' || fields.length > 0) && (
                 <div className="space-y-4">
                   <h3 className="font-heading text-lg">Catches</h3>
                   {fields.length === 0 && (
@@ -796,6 +870,17 @@ export function TripForm() {
                         )}
                       />
 
+                      <FormItem>
+                        <FormLabel>Photo of the catch *</FormLabel>
+                        <MediaPicker
+                          idPrefix={`catch-${row.id}`}
+                          files={photos[row.id] ?? []}
+                          onChange={(files) => setPhotos((prev) => ({ ...prev, [row.id]: files }))}
+                          room={FULL_ROOM}
+                        />
+                      </FormItem>
+
+                      <div className="space-y-1">
                       <div className="grid grid-cols-2 gap-4">
                         <FormField
                           control={form.control}
@@ -819,6 +904,8 @@ export function TripForm() {
                             </FormItem>
                           )}
                         />
+                      </div>
+                      <p className="m-0 text-xs text-muted-foreground">Weight and length are optional and only you can see them.</p>
                       </div>
 
                       {/* One per line on phones, side by side from tablet width up. */}
@@ -855,15 +942,6 @@ export function TripForm() {
                         )}
                       />
 
-                      <FormItem>
-                        <FormLabel>Photos & videos</FormLabel>
-                        <MediaPicker
-                          idPrefix={`catch-${row.id}`}
-                          files={photos[row.id] ?? []}
-                          onChange={(files) => setPhotos((prev) => ({ ...prev, [row.id]: files }))}
-                          room={FULL_ROOM}
-                        />
-                      </FormItem>
                     </div>
                   ))}
 
@@ -927,6 +1005,7 @@ export function TripForm() {
               </div>
             </form>
           </Form>
+          )}
         </CardContent>
       </Card>
     </div>

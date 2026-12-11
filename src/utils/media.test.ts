@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL_ROOM, fitToRoom, roomAfter } from './media';
+import { FULL_ROOM, fitToRoom, hasPhoto, roomAfter } from './media';
 import { fitWithin, videoTargetSize } from './compress';
 import { needsStillFishingPrompt } from './trip';
 
@@ -18,6 +18,14 @@ describe('media limits per catch (FR-10: 3 photos, 1 video)', () => {
     expect(room).toEqual({ photos: 1, videos: 0 });
     const { accepted } = fitToRoom([], [video(1), photo(1), photo(2)], room);
     expect(accepted.map((f) => f.name)).toEqual(['p1.jpg']);
+  });
+});
+
+describe('photo required for every catch (FR-8)', () => {
+  it('P-F1 a catch needs a photo; a video alone is not enough', () => {
+    expect(hasPhoto([])).toBe(false);
+    expect(hasPhoto([video(1)])).toBe(false);
+    expect(hasPhoto([video(1), photo(1)])).toBe(true);
   });
 });
 

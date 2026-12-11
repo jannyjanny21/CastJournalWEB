@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route, useParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminRoute } from './components/AdminRoute';
@@ -39,6 +39,12 @@ import { RecentlyDeleted } from './pages/trips/RecentlyDeleted';
 
 
 
+/** Old "add a catch" page: open the trip with its Add Catch card instead. */
+function AddCatchRedirect() {
+  const { tripId } = useParams();
+  return <Navigate to={`/trips/${tripId}?addCatch=1`} replace />;
+}
+
 function App() {
   return (
    <Routes>
@@ -66,7 +72,8 @@ function App() {
           <Route path="/trips/new" element={<TripForm />} />
           <Route path="/trips/:id" element={<TripDetail />} />
           <Route path="/trips/:id/edit" element={<TripForm />} />
-          <Route path="/trips/:tripId/catches/new" element={<CatchForm />} />
+          {/* Catches are added on the trip's Add Catch card now; old links open it there. */}
+          <Route path="/trips/:tripId/catches/new" element={<AddCatchRedirect />} />
 
           {/* Catch history (search across all your catches); a catch opens on its trip's page */}
           <Route path="/catches" element={<MyCatches />} />

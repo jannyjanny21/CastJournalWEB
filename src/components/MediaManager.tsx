@@ -54,6 +54,10 @@ export function MediaManager({
 
   if (ordered.length === 0) return null;
 
+  // A catch keeps at least one photo as its record (FR-8): add another before removing the last.
+  const photoCount = media.filter((x) => x.mediaType !== 'Video').length;
+  const isOnlyPhoto = (m: CatchMedia) => m.mediaType !== 'Video' && photoCount <= 1;
+
   return (
     <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
       {ordered.map((m, i) => (
@@ -65,13 +69,20 @@ export function MediaManager({
           )}
           {i === 0 && <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[10px] text-white">Cover</span>}
           <div className="flex items-center justify-between bg-muted px-1">
-            <button type="button" aria-label="Move earlier" disabled={busy || i === 0} onClick={() => move(i, -1)} className="p-0.5 disabled:opacity-30">
+            <button type="button" aria-label="Move earlier" disabled={busy || i === 0} onClick={() => move(i, -1)} className="p-1.5 disabled:opacity-30">
               <ArrowUp className="size-3.5 -rotate-90" />
             </button>
-            <button type="button" aria-label="Remove" disabled={busy} onClick={() => remove(m)} className="p-0.5 hover:text-destructive disabled:opacity-30">
+            <button
+              type="button"
+              aria-label={isOnlyPhoto(m) ? "The catch's only photo can't be removed" : 'Remove'}
+              title={isOnlyPhoto(m) ? 'Add another photo first: a catch keeps at least one.' : undefined}
+              disabled={busy || isOnlyPhoto(m)}
+              onClick={() => remove(m)}
+              className="p-1.5 hover:text-destructive disabled:opacity-30"
+            >
               <X className="size-3.5" />
             </button>
-            <button type="button" aria-label="Move later" disabled={busy || i === ordered.length - 1} onClick={() => move(i, 1)} className="p-0.5 disabled:opacity-30">
+            <button type="button" aria-label="Move later" disabled={busy || i === ordered.length - 1} onClick={() => move(i, 1)} className="p-1.5 disabled:opacity-30">
               <ArrowDown className="size-3.5 -rotate-90" />
             </button>
           </div>

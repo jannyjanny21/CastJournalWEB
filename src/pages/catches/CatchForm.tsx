@@ -325,6 +325,7 @@ export function CatchForm() {
 
               <FormItem>
                 <FormLabel>Photos & videos</FormLabel>
+                <p className="m-0 text-xs text-muted-foreground">A catch keeps at least one photo as its record. Weight and length are only shown to you.</p>
                 {isEdit && <MediaManager catchId={id!} media={existingMedia} onChange={setExistingMedia} />}
                 <MediaPicker
                   idPrefix="catch"

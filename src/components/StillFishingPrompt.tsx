@@ -37,7 +37,9 @@ export function StillFishingPrompt() {
     lastCheck.current = Date.now();
     try {
       const active = await tripsApi.getActive();
-      if (active && needsStillFishingPrompt(active) && !wasDismissed(active)) setTrip(active);
+      // Never on top of another dialog (e.g. Add Catch, which itself counts as activity).
+      const busy = !!document.querySelector('[role="dialog"], [role="alertdialog"]');
+      if (active && needsStillFishingPrompt(active) && !wasDismissed(active) && !busy) setTrip(active);
     } catch {
       // Offline or signed out: ask another time.
     }
@@ -82,7 +84,7 @@ export function StillFishingPrompt() {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="min-w-0 sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Fish className="size-5" /> Still fishing?</DialogTitle>
           <DialogDescription>
@@ -90,9 +92,10 @@ export function StillFishingPrompt() {
             end time. Otherwise it ends by itself {AUTO_END_IDLE_HOURS} hours after your last activity.
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
-          <Button variant="outline" onClick={finish} disabled={saving}>I'm done — add end time</Button>
-          <Button onClick={() => void keepGoing()} disabled={saving}>{saving ? 'Saving…' : 'Yes, still fishing'}</Button>
+        {/* Stacked on every screen size: the two labels don't fit side by side in this narrow box. */}
+        <DialogFooter className="flex-col gap-2 sm:flex-col sm:justify-start">
+          <Button className="w-full" onClick={() => void keepGoing()} disabled={saving}>{saving ? 'Saving…' : 'Yes, still fishing'}</Button>
+          <Button className="w-full" variant="outline" onClick={finish} disabled={saving}>I'm done — add end time</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

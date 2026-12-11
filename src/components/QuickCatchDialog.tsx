@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Fish } from 'lucide-react';
 import type { Trip } from '../types/trip';
@@ -7,8 +6,10 @@ import type { Species } from '../types/species';
 import { speciesApi } from '../api/species';
 import { newId, outbox, syncAll, syncOne, type OutboxCatch, type OutboxEntry } from '../offline/outbox';
 import { useAuth } from '../context/useAuth';
-import { catchDateRange, tripHeading } from '../utils/trip';
-import { FULL_ROOM } from '../utils/media';
+import { catchDateRange, formatShortDate, tripDays, tripHeading } from '../utils/trip';
+import { FULL_ROOM, hasPhoto } from '../utils/media';
+import { CategorySelect } from './CategorySelect';
+import { useCatchCategories } from '../hooks/useCatchCategories';
 import { MediaPicker } from './MediaPicker';
 import { catchDrafts, catchDraftTarget, toFiles } from '../offline/drafts';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -33,9 +34,10 @@ function targetName(target: QuickCatchTarget): string {
 }
 
 /**
- * "+ Catch" while you're still fishing: species, size and a photo in a few taps (F-27).
- * Goes through the device queue like a new trip, so it also works with no signal: the catch
- * waits on this device and uploads by itself when the connection is back.
+ * "Add Catch" — the one card for recording a catch ("Fish On!", pre-defense revision): species and
+ * photo first, then the optional details, with no separate full form. A photo is required as the
+ * catch's record (FR-8). Goes through the device queue like a new trip, so it also works with no
+ * signal: the catch waits on this device and uploads by itself when the connection is back.
  */
 export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
   target: QuickCatchTarget;
@@ -50,7 +52,12 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
   const [weight, setWeight] = useState('');
   const [length, setLength] = useState('');
   const [notes, setNotes] = useState('');
+  const [gearUsed, setGearUsed] = useState('');
+  const [baitUsed, setBaitUsed] = useState('');
+  const [fishingMethod, setFishingMethod] = useState('');
+  const [day, setDay] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
+  const categories = useCatchCategories();
   const [error, setError] = useState<string | null>(null);
   const [draftFailed, setDraftFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -75,6 +82,7 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
       if (cancelled) return;
       if (d) {
         setSpeciesId(d.speciesId); setWeight(d.weight); setLength(d.length); setNotes(d.notes);
+        setGearUsed(d.gearUsed ?? ''); setBaitUsed(d.baitUsed ?? ''); setFishingMethod(d.fishingMethod ?? ''); setDay(d.day ?? '');
         setPhotos(toFiles([d.photos])[0]);
         setRestored(true);
       }
@@ -87,17 +95,19 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
   useEffect(() => {
     if (!open || !userId || loadedFor !== draftTarget) return;
     const timer = window.setTimeout(() => {
-      const empty = !speciesId && !weight.trim() && !length.trim() && !notes.trim() && photos.length === 0;
+      const empty = !speciesId && !weight.trim() && !length.trim() && !notes.trim() && photos.length === 0
+        && !gearUsed && !baitUsed && !fishingMethod;
       if (empty) void catchDrafts.remove(userId, draftTarget);
-      else void catchDrafts.save(userId, draftTarget, { speciesId, weight, length, notes }, photos).then((ok) => {
+      else void catchDrafts.save(userId, draftTarget, { speciesId, weight, length, notes, gearUsed, baitUsed, fishingMethod, day }, photos).then((ok) => {
         setDraftFailed(!ok && !catchDrafts.isFinished(userId, draftTarget));
       });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [open, userId, loadedFor, draftTarget, speciesId, weight, length, notes, photos]);
+  }, [open, userId, loadedFor, draftTarget, speciesId, weight, length, notes, gearUsed, baitUsed, fishingMethod, day, photos]);
 
   const reset = () => {
     setSpeciesId(''); setWeight(''); setLength(''); setNotes(''); setPhotos([]); setError(null); setRestored(false);
+    setGearUsed(''); setBaitUsed(''); setFishingMethod(''); setDay('');
   };
 
   const close = (o: boolean) => {
@@ -116,20 +126,25 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
 
   const number = (v: string) => (v.trim() === '' ? null : Number(v));
 
+  // Days the catch can be on: the trip's days up to today. One day: no question to ask.
+  const range = catchDateRange(target.kind === 'saved' ? target.trip : target.entry.trip);
+  const days = tripDays(range.min, range.max);
+  const catchDay = day && days.includes(day) ? day : range.max;
+
   const save = async () => {
     setError(null);
     if (!speciesId) { setError('Pick a species.'); return; }
+    if (!hasPhoto(photos)) { setError('Add a photo of the catch. It is the record of your catch.'); return; }
     const w = number(weight);
     const l = number(length);
     if ((w != null && !(w > 0)) || (l != null && !(l > 0))) { setError('Weight and length must be more than 0.'); return; }
 
-    // Dated today (or the trip's last allowed day), like the full form's default.
-    const { max } = catchDateRange(target.kind === 'saved' ? target.trip : target.entry.trip);
     const item: OutboxCatch = {
       clientId: newId(),
       payload: {
-        speciesId, locationId: null, catchDate: new Date(max).toISOString(), weight: w, length: l,
-        gearUsed: null, baitUsed: null, fishingMethod: null, notes: notes.trim() || null,
+        speciesId, locationId: null, catchDate: new Date(catchDay).toISOString(), weight: w, length: l,
+        gearUsed: gearUsed || null, baitUsed: baitUsed || null, fishingMethod: fishingMethod || null,
+        notes: notes.trim() || null,
       },
       media: photos.map((file) => ({ clientId: newId(), file, name: file.name, type: file.type, uploaded: false })),
     };
@@ -196,16 +211,15 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!saving) close(o); }}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Fish className="size-5" /> Fish On!</DialogTitle>
           <DialogDescription>
-            Adds to <strong>{targetName(target)}</strong>. Gear, bait and the rest can be added later
-            {target.kind === 'queued' ? ', once the trip has uploaded.' : '.'}
+            Adds a catch to <strong>{targetName(target)}</strong>.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3">
+        <div className="space-y-4">
           {restored && (
             <p className="m-0 flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground" role="status">
               Restored your unfinished catch.
@@ -215,42 +229,74 @@ export function QuickCatchDialog({ target, open, onOpenChange, onSaved }: {
           <div className="space-y-1">
             <Label>Species *</Label>
             <Select items={species.map((s) => ({ value: s.id, label: s.commonName }))} value={speciesId} onValueChange={(v) => setSpeciesId(String(v ?? ''))}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select a species..." /></SelectTrigger>
+              <SelectTrigger className="w-full min-w-0"><SelectValue placeholder="Select a species..." className="min-w-0 truncate" /></SelectTrigger>
               <SelectContent>
                 {species.map((s) => <SelectItem key={s.id} value={s.id}>{s.commonName}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="qc-weight">Weight (kg)</Label>
-              <Input id="qc-weight" type="number" inputMode="decimal" step="0.01" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="qc-length">Length (cm)</Label>
-              <Input id="qc-length" type="number" inputMode="decimal" step="0.1" min="0" value={length} onChange={(e) => setLength(e.target.value)} />
-            </div>
-          </div>
-          <MediaPicker files={photos} onChange={setPhotos} room={FULL_ROOM} idPrefix="quick-catch" />
           <div className="space-y-1">
-            <Label htmlFor="qc-notes">Notes</Label>
-            <Input id="qc-notes" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+            <Label>Photo of the catch *</Label>
+            <MediaPicker files={photos} onChange={setPhotos} room={FULL_ROOM} idPrefix="add-catch" />
+          </div>
+
+          <div className="space-y-3 border-t border-border pt-3">
+            <p className="mt-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">Details (optional)</p>
+            {days.length > 1 && (
+              <div className="space-y-1">
+                <Label>Caught on</Label>
+                <Select
+                  items={days.map((d) => ({ value: d, label: formatShortDate(d) }))}
+                  value={catchDay}
+                  onValueChange={(v) => setDay(String(v ?? ''))}
+                >
+                  <SelectTrigger className="w-full min-w-0"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {days.map((d) => <SelectItem key={d} value={d}>{formatShortDate(d)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="min-w-0 space-y-1">
+                <Label>Gear</Label>
+                <CategorySelect value={gearUsed} onChange={setGearUsed} options={categories.gear} />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <Label>Bait</Label>
+                <CategorySelect value={baitUsed} onChange={setBaitUsed} options={categories.bait} />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <Label>Method</Label>
+                <CategorySelect value={fishingMethod} onChange={setFishingMethod} options={categories.method} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="qc-weight">Weight (kg)</Label>
+                <Input id="qc-weight" type="number" inputMode="decimal" step="0.01" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="qc-length">Length (cm)</Label>
+                <Input id="qc-length" type="number" inputMode="decimal" step="0.1" min="0" value={length} onChange={(e) => setLength(e.target.value)} />
+              </div>
+            </div>
+            <p className="-mt-1 text-xs text-muted-foreground">Only you can see weight and length.</p>
+            <div className="space-y-1">
+              <Label htmlFor="qc-notes">Notes</Label>
+              <Input id="qc-notes" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+            </div>
           </div>
           {draftFailed && !error && (
             <p className="m-0 text-xs text-destructive" role="status">
               Couldn't keep a draft: this device's storage is full. Save the catch before closing, or free up space.
             </p>
           )}
-          {error && <p className="m-0 text-sm text-destructive">{error}</p>}
+          {error && <p className="m-0 text-sm text-destructive" role="alert">{error}</p>}
         </div>
 
-        <DialogFooter className="items-center sm:justify-between">
-          {target.kind === 'saved' ? (
-            <Link to={`/trips/${target.trip.id}/catches/new`} className="text-sm text-muted-foreground underline" onClick={() => close(false)}>
-              Full form
-            </Link>
-          ) : <span />}
-          <Button onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save catch'}</Button>
+        <DialogFooter>
+          <Button className="w-full sm:w-auto" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save catch'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
