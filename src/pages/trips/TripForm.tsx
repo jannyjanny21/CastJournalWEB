@@ -3,20 +3,20 @@ import { formatDistanceToNow } from 'date-fns';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Plus, Trash2, FileClock } from 'lucide-react';
 import { tripsApi } from '../../api/trips';
 import { speciesApi } from '../../api/species';
 import { RequestSpeciesLink } from '../../components/RequestSpeciesDialog';
 import { MediaPicker } from '../../components/MediaPicker';
-import { MAX_MEDIA_PER_CATCH } from '../../utils/media';
+import { FULL_ROOM } from '../../utils/media';
 import { locationsApi } from '../../api/locations';
 import type { Species } from '../../types/species';
 import type { Location } from '../../types/location';
 import type { CreateCatchPayload } from '../../types/catch';
-import type { UpdateTripPayload } from '../../types/trip';
+import type { Trip, UpdateTripPayload } from '../../types/trip';
 import {
-  MAX_TRIP_DAYS, addDaysToDate, conditionMoments, fromTimeInput, lastTripDay, nowTimeInput, toTimeInput, tripDays,
+  MAX_TRIP_DAYS, addDaysToDate, conditionMoments, fromTimeInput, lastTripDay, nowTimeInput, toTimeInput, tripDays, tripHeading,
 } from '../../utils/trip';
 import { CastDivider } from '../../components/CastDivider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -274,6 +274,18 @@ export function TripForm() {
     control: form.control,
     name: ['locationId', 'tripDate', 'startTime', 'endTime', 'stillFishing', 'multiDay', 'endDate'],
   });
+  // One trip in progress at a time (FR-48): warn before saving a second one.
+  const [fetchedOngoing, setOngoing] = useState<Trip | null>(null);
+  const ongoing = watchedStillFishing ? fetchedOngoing : null;
+  useEffect(() => {
+    if (!watchedStillFishing) return;
+    let cancelled = false;
+    tripsApi.getActive()
+      .then((t) => { if (!cancelled) setOngoing(t && t.id !== id ? t : null); })
+      .catch(() => { if (!cancelled) setOngoing(null); }); // offline: the server checks on upload
+    return () => { cancelled = true; };
+  }, [watchedStillFishing, id]);
+
   const today = todayLocal();
   const isToday = watchedDate === today;
   // Still fishing: for a trip started within the last 7 days (camping and offshore trips run on).
@@ -338,6 +350,10 @@ export function TripForm() {
     };
     if (values.locationId === PENDING_LOCATION && !pendingSpot) {
       form.setError('locationId', { message: 'Location is required' });
+      return;
+    }
+    if (tripPayload.stillFishing && ongoing) {
+      form.setError('root', { message: `You already have a trip in progress (${tripHeading(ongoing)}). Continue it, or end it before starting a new one.` });
       return;
     }
 
@@ -562,6 +578,12 @@ export function TripForm() {
                     )}
                   />
                 )}
+                {watchedStillFishing && ongoing && (
+                  <p className="m-0 rounded-md border border-[color:var(--color-brass)]/50 bg-[color:var(--color-brass)]/5 p-2 text-sm" role="alert">
+                    You already have a trip in progress: <strong>{tripHeading(ongoing)}</strong>. Only one trip can be in
+                    progress at a time. <Link to={`/trips/${ongoing.id}`}>Continue it</Link>, or add its end time first.
+                  </p>
+                )}
                 <span className="text-xs text-muted-foreground">
                   {watchedMultiDay
                     ? watchedStillFishing
@@ -582,7 +604,7 @@ export function TripForm() {
                         ...locations.map((l) => ({ value: l.id, label: l.name })),
                         ...(pendingSpot && !isEdit ? [{ value: PENDING_LOCATION, label: pendingLabel }] : []),
                         ...(removedSpot ? [{ value: removedSpot.id, label: `${removedSpot.name} (removed)` }] : []),
-                        { value: ADD_NEW_LOCATION, label: '+ Add new location' },
+                        { value: ADD_NEW_LOCATION, label: '+ Add Fishing Spot!' },
                       ]}
                       value={field.value || null}
                       onValueChange={(v) => {
@@ -608,7 +630,7 @@ export function TripForm() {
                         {removedSpot && (
                           <SelectItem value={removedSpot.id}>{removedSpot.name} (removed)</SelectItem>
                         )}
-                        <SelectItem value={ADD_NEW_LOCATION}>+ Add new location</SelectItem>
+                        <SelectItem value={ADD_NEW_LOCATION}>+ Add Fishing Spot!</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -758,8 +780,8 @@ export function TripForm() {
                             <FormLabel>Species *</FormLabel>
                             <Select items={speciesItems} value={field.value} onValueChange={field.onChange}>
                               <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select a species..." />
+                                <SelectTrigger className="w-full min-w-0">
+                                  <SelectValue placeholder="Select a species..." className="min-w-0 truncate" />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
@@ -799,7 +821,8 @@ export function TripForm() {
                         />
                       </div>
 
-                      <div className="grid grid-cols-3 gap-4">
+                      {/* One per line on phones, side by side from tablet width up. */}
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         {(['gearUsed', 'baitUsed', 'fishingMethod'] as const).map((name) => (
                           <FormField
                             key={name}
@@ -838,7 +861,7 @@ export function TripForm() {
                           idPrefix={`catch-${row.id}`}
                           files={photos[row.id] ?? []}
                           onChange={(files) => setPhotos((prev) => ({ ...prev, [row.id]: files }))}
-                          maxCount={MAX_MEDIA_PER_CATCH}
+                          room={FULL_ROOM}
                         />
                       </FormItem>
                     </div>

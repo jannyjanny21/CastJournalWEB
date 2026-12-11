@@ -23,8 +23,9 @@ export function CategorySelect({
 
   return (
     <Select items={items} value={value || NONE} onValueChange={(v) => onChange(!v || v === NONE ? '' : String(v))}>
-      <SelectTrigger>
-        <SelectValue placeholder={placeholder} />
+      {/* Full width of its column, and long names are cut with "…" instead of spilling into the next field. */}
+      <SelectTrigger className="w-full min-w-0">
+        <SelectValue placeholder={placeholder} className="min-w-0 truncate" />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={NONE}>{placeholder}</SelectItem>

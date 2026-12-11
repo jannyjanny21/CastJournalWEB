@@ -17,7 +17,7 @@ import { formatMb, useStorageAlmostFull } from '../utils/storage';
 function describe(e: OutboxEntry): string {
   if (e.kind === 'catch') {
     const files = e.catches.reduce((n, c) => n + c.media.length, 0);
-    return ['Quick catch', files > 0 ? `${files} ${files === 1 ? 'photo/video' : 'photos/videos'}` : null].filter(Boolean).join(' · ');
+    return ['Catch', files > 0 ? `${files} ${files === 1 ? 'photo/video' : 'photos/videos'}` : null].filter(Boolean).join(' · ');
   }
   const catches = e.catches.length;
   const files = e.catches.reduce((n, c) => n + c.media.length, 0);
@@ -97,7 +97,7 @@ export function PendingTrips() {
               {e.kind !== 'catch' && !e.serverTripId && e.status !== 'failed' && isStillFishing(e.trip) && (
                 <Button size="sm" onClick={() => setCatchFor(e)}>
                   <Fish className="size-4" />
-                  {hasCatchDraft(catchDraftTarget.queued(e.id)) ? <>Continue catch <span className="size-2 rounded-full bg-[color:var(--color-brass)]" aria-hidden="true" /></> : 'Quick catch'}
+                  {hasCatchDraft(catchDraftTarget.queued(e.id)) ? <>Continue catch <span className="size-2 rounded-full bg-[color:var(--color-brass)]" aria-hidden="true" /></> : 'Add Catch'}
                 </Button>
               )}
               {e.status === 'attention' && e.serverTripId && (

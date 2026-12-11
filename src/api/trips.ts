@@ -25,6 +25,10 @@ export const tripsApi = {
     api.get<PagedResult<Trip>>(`/trips/feed?${toQueryString(filter)}`),
 
   getById: (id: string) => api.get<Trip>(`/trips/${id}`),
+  /** Your trip in progress, or null (FR-48). The server ends idle trips first. */
+  getActive: async (): Promise<Trip | null> => (await api.get<Trip | undefined>('/trips/active')) ?? null,
+  /** "Still fishing?" answered yes: keeps the trip going (FR-48). */
+  stillFishing: (id: string) => api.post<Trip>(`/trips/${id}/still-fishing`),
   /** Your own trips grouped by location, with coordinates, for the map. */
   getMap: () => api.get<TripMapLocation[]>('/trips/map'),
   refreshConditions: (id: string) => api.post<Trip>(`/trips/${id}/conditions/refresh`),

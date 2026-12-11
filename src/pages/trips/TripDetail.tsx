@@ -11,7 +11,7 @@ import { useAuth } from '../../context/useAuth';
 import { useTripLike } from '../../hooks/useTripLike';
 import { CastDivider } from '../../components/CastDivider';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
-import { formatTripDates, isStillFishing, timeRange, tripHeading } from '../../utils/trip';
+import { formatTripDates, isStillFishing, timeRange, tripHeading, AUTO_END_IDLE_HOURS } from '../../utils/trip';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CommentSection } from '../../components/CommentSection';
@@ -145,7 +145,7 @@ function TripView({ trip, onChange, openPublish }: { trip: Trip; onChange: (t: T
   const stillFishing = isOwner && isStillFishing(trip);
   const [quickOpen, setQuickOpen] = useState(false);
   const hasCatchDraft = useCatchDrafts(user?.id);
-  const catchLabel = hasCatchDraft(catchDraftTarget.saved(trip.id)) ? 'Continue catch' : 'Quick catch';
+  const catchLabel = hasCatchDraft(catchDraftTarget.saved(trip.id)) ? 'Continue catch' : 'Add Catch';
   const viewerItems = tripViewerItems(trip);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const { entries } = useOutbox();
@@ -228,6 +228,13 @@ function TripView({ trip, onChange, openPublish }: { trip: Trip; onChange: (t: T
               An administrator removed this trip from the community
               {trip.moderationReason ? <>: <strong>{trip.moderationReason}</strong></> : ''}. It stays in your journal
               as a private trip and can't be published again.
+            </p>
+          )}
+          {isOwner && trip.endedAutomatically && (
+            <p className="mt-3 rounded-md border border-[color:var(--color-brass)]/50 bg-[color:var(--color-brass)]/5 p-2 text-sm">
+              This trip was ended automatically after {AUTO_END_IDLE_HOURS} hours without activity, at the time of your last
+              change. If that isn't when you stopped fishing,{' '}
+              <Link to={`/trips/${trip.id}/edit`}>correct the end time</Link>.
             </p>
           )}
           {isOwner && !trip.removedFromCommunity && !trip.isPublic && (

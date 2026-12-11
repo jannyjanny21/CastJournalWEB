@@ -32,6 +32,10 @@ export interface Trip {
   /** Last day of a multi-day trip; null for a single session. */
   endDate: string | null;
   notes: string | null;
+  /** Last activity on the trip (UTC), for "Still fishing?" (FR-48). Only sent to the owner. */
+  lastActivityAt?: string | null;
+  /** Ended by the system after 36 hours without activity; the owner may correct the end time. */
+  endedAutomatically?: boolean;
   weatherConditions: string | null;
   lunarConditions: string | null;
   tidalConditions: string | null;

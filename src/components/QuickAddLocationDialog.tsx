@@ -101,7 +101,7 @@ export function QuickAddLocationDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add a location</DialogTitle>
+          <DialogTitle>Add Fishing Spot!</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -159,7 +159,7 @@ export function QuickAddLocationDialog({
             Cancel
           </Button>
           <Button type="button" onClick={handleSave} disabled={isSaving}>
-            {isSaving ? 'Saving...' : 'Add location'}
+            {isSaving ? 'Saving...' : 'Add Fishing Spot!'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -55,7 +55,7 @@ export function GettingStarted({ userId, summary }: { userId: string; summary: D
 
   const installed = isInstalled();
   const steps: Step[] = [
-    { id: 'spot', label: 'Save a fishing spot', hint: 'Pin where you fish; you can keep it private.', done: !!hasSpot, to: '/locations', actionLabel: 'Add spot' },
+    { id: 'spot', label: 'Save a fishing spot', hint: 'Pin where you fish; you can keep it private.', done: !!hasSpot, to: '/locations', actionLabel: 'Add Fishing Spot!' },
     { id: 'trip', label: 'Log your first trip', hint: 'Weather, moon and tides are filled in for you.', done: summary.tripCount > 0, to: '/trips/new', actionLabel: 'Log a trip' },
     { id: 'catch', label: 'Record a catch', hint: 'Species, size and a photo — works offline too.', done: summary.catchCount > 0, to: summary.tripCount > 0 ? '/trips' : '/trips/new', actionLabel: 'Add a catch' },
     { id: 'profile', label: 'Add a profile photo', hint: 'So other anglers recognise you.', done: !!hasPhoto, to: '/profile', actionLabel: 'Edit profile' },
