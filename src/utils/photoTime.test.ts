@@ -31,12 +31,12 @@ function jpegWithExif(date: string, littleEndian: boolean): Blob {
 }
 
 describe('readPhotoTakenAt', () => {
-  it('reads the date a camera saved in a JPEG (both byte orders)', async () => {
+  it('B-F1 reads the date a camera saved in a JPEG (both byte orders)', async () => {
     expect(await readPhotoTakenAt(jpegWithExif('2026:12:05 06:41:09', true))).toBe('2026-12-05T06:41:09');
     expect(await readPhotoTakenAt(jpegWithExif('2026:12:05 06:41:09', false))).toBe('2026-12-05T06:41:09');
   });
 
-  it('gives null for a photo without a date, or not a JPEG', async () => {
+  it('B-F2 gives null for a photo without a date, or not a JPEG', async () => {
     expect(await readPhotoTakenAt(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2])]))).toBeNull();
     expect(await readPhotoTakenAt(new Blob(['not a photo']))).toBeNull();
     expect(await readPhotoTakenAt(jpegWithExif('0000:00:00 00:00:00', true))).toBeNull();
@@ -46,7 +46,7 @@ describe('readPhotoTakenAt', () => {
 describe('takenDuringTrip', () => {
   const morning = { tripDate: '2026-12-05', endDate: null, startTime: '05:30:00', endTime: '09:30:00' };
 
-  it('is true inside the trip, with an hour of slack either side', () => {
+  it('B-F3 is true inside the trip, with an hour of slack either side', () => {
     expect(takenDuringTrip('2026-12-05T07:00:00', morning)).toBe(true);
     expect(takenDuringTrip('2026-12-05T04:45:00', morning)).toBe(true);
     expect(takenDuringTrip('2026-12-05T10:15:00', morning)).toBe(true);
@@ -55,7 +55,7 @@ describe('takenDuringTrip', () => {
     expect(takenDuringTrip(null, morning)).toBe(false);
   });
 
-  it('follows a night session into the next morning, and a multi-day trip to its last day', () => {
+  it('B-F4 follows a night session into the next morning, and a multi-day trip to its last day', () => {
     const night = { tripDate: '2026-12-05', endDate: null, startTime: '22:00:00', endTime: '04:00:00' };
     expect(takenDuringTrip('2026-12-06T02:10:00', night)).toBe(true);
     const camping = { tripDate: '2026-12-05', endDate: '2026-12-07', startTime: '08:00:00', endTime: '15:00:00' };
@@ -63,14 +63,14 @@ describe('takenDuringTrip', () => {
     expect(takenDuringTrip('2026-12-07T17:00:00', camping)).toBe(false);
   });
 
-  it('runs until now while still fishing', () => {
+  it('B-F5 runs until now while still fishing', () => {
     const ongoing = { tripDate: '2026-12-05', endDate: null, startTime: '05:30:00', endTime: null };
     const now = new Date(2026, 11, 5, 9, 0);
     expect(takenDuringTrip('2026-12-05T08:50:00', ongoing, now)).toBe(true);
     expect(takenDuringTrip('2026-12-05T12:00:00', ongoing, now)).toBe(false);
   });
 
-  it('ignores videos and photos with no time', () => {
+  it('B-F6 ignores videos and photos with no time', () => {
     const media = [
       { mediaType: 'Video', takenAt: '2026-12-05T07:00:00' },
       { mediaType: 'Image', takenAt: null },
