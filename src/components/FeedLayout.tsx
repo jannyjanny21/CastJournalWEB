@@ -28,6 +28,13 @@ export function FeedLayout() {
         <OfflineBanner />
         {/* pb-28 on phones keeps the last post clear of the bottom bar. */}
         <div className="mx-auto w-full max-w-4xl px-6 pt-8 pb-28 md:pb-8">
+          {/* Below lg the right column (search + follow suggestions) is hidden, so the search bar
+              goes at the top of the page instead; otherwise phones and tablets had no search.
+              mb-14 (56px) = the 24px gap we want + the 32px that PageHeader pulls itself up by (-mt-8),
+              otherwise the Feed header slides up over the search bar. */}
+          <div className="mb-14 lg:hidden">
+            <SearchBar />
+          </div>
           <Outlet />
         </div>
       </main>
